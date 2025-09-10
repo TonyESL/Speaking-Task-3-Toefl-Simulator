@@ -1,0 +1,1028 @@
+<script type="text/javascript">
+  var gk_isXlsx = false;
+  var gk_xlsxFileLookup = {};
+  var gk_fileData = {};
+  function filledCell(cell) {
+    return cell !== "" && cell != null;
+  }
+  function loadFileData(filename) {
+    if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+      try {
+        var workbook = XLSX.read(gk_fileData[filename], { type: "base64" });
+        var firstSheetName = workbook.SheetNames[0];
+        var worksheet = workbook.Sheets[firstSheetName];
+
+        // Convert sheet to JSON to filter blank rows
+        var jsonData = XLSX.utils.sheet_to_json(worksheet, {
+          header: 1,
+          blankrows: false,
+          defval: "",
+        });
+        // Filter out blank rows (rows where all cells are empty, null, or undefined)
+        var filteredData = jsonData.filter((row) => row.some(filledCell));
+
+        // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+        var headerRowIndex = filteredData.findIndex(
+          (row, index) =>
+            row.filter(filledCell).length >=
+            filteredData[index + 1]?.filter(filledCell).length
+        );
+        // Fallback
+        if (headerRowIndex === -1 || headerRowIndex > 25) {
+          headerRowIndex = 0;
+        }
+
+        // Convert filtered JSON back to CSV
+        var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+        csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+        return csv;
+      } catch (e) {
+        console.error(e);
+        return "";
+      }
+    }
+    return gk_fileData[filename] || "";
+  }
+</script>
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TOEFL Speaking Task Set</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&family=Montserrat:wght@600&family=Merriweather:wght@700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css"
+    />
+    <style>
+      :root {
+        --primary-color: #2f80ed;
+        --secondary-color: #27ae60;
+        --text-dark: #1b263b;
+        --text-light: #f6fbff;
+        --shadow-color: rgba(47, 128, 237, 0.13);
+        --gradient: linear-gradient(
+          90deg,
+          var(--primary-color) 60%,
+          var(--secondary-color) 100%
+        );
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Roboto", sans-serif;
+        background: radial-gradient(circle, #e1f0ff 0%, #f6fbff 100%);
+        background-size: 400% 400%;
+        animation: subtleMove 20s ease-in-out infinite;
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 20px;
+        min-height: 100vh;
+        color: var(--text-dark);
+        line-height: 1.6;
+      }
+
+      @keyframes subtleMove {
+        0% {
+          background-position: 0% 50%;
+        }
+        50% {
+          background-position: 100% 50%;
+        }
+        100% {
+          background-position: 0% 50%;
+        }
+      }
+
+      .main-header {
+        background: var(--gradient);
+        color: var(--text-light);
+        border-radius: 12px;
+        padding: 30px;
+        margin-bottom: 20px;
+        box-shadow: 0 6px 24px var(--shadow-color);
+        text-align: center;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .main-header h1 {
+        font-family: "Merriweather", serif;
+        font-size: 2.5em;
+        margin: 0;
+        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      }
+
+      .main-header .subtitle {
+        font-family: "Roboto", sans-serif;
+        font-size: 1.1em;
+        font-style: italic;
+        color: #e3f0ff;
+        margin-top: 8px;
+      }
+
+      .main-header::after {
+        content: "";
+        position: absolute;
+        right: -50px;
+        top: -50px;
+        width: 150px;
+        height: 150px;
+        background: radial-gradient(circle, #fff 0%, transparent 80%);
+        opacity: 0.2;
+        border-radius: 50%;
+      }
+
+      .intro-box {
+        background: var(--text-light);
+        padding: 20px;
+        margin-bottom: 30px;
+        border-left: 4px solid var(--primary-color);
+        border-radius: 8px;
+        max-width: 700px;
+        margin-left: auto;
+        margin-right: auto;
+        box-shadow: 0 4px 12px var(--shadow-color);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .intro-box i {
+        color: var(--primary-color);
+        font-size: 1.8em;
+      }
+
+      .intro-box p {
+        font-size: 1.05em;
+        font-weight: 400;
+        color: var(--text-dark);
+      }
+
+      .tasks-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 20px;
+        max-width: 100%;
+        margin: 30px auto;
+      }
+
+      .task-card {
+        background: #fff;
+        border-radius: 12px;
+        padding: 20px;
+        box-shadow: 0 4px 16px var(--shadow-color);
+        border: 2px solid #e0e6ed;
+        transition: transform 0.3s ease, box-shadow 0.3s ease,
+          border-color 0.3s ease;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        min-height: 220px;
+        position: relative;
+      }
+
+      .task-card:hover:not([aria-disabled="true"]) {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 24px rgba(47, 128, 237, 0.2);
+        border-color: var(--primary-color);
+      }
+
+      .task-card[aria-disabled="true"] {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      .task-card .task-number {
+        font-family: "Montserrat", sans-serif;
+        font-size: 2.2em;
+        color: var(--primary-color);
+        margin-bottom: 10px;
+      }
+
+      .task-card .task-icon {
+        font-size: 2em;
+        color: var(--primary-color);
+        margin-bottom: 10px;
+        transition: transform 0.3s ease;
+      }
+
+      .task-card:hover .task-icon {
+        transform: scale(1.2);
+      }
+
+      .task-card .task-status {
+        font-size: 1em;
+        font-weight: 500;
+        color: var(--secondary-color);
+        margin-bottom: 10px;
+      }
+
+      .task-card .task-status.soon {
+        color: #999;
+      }
+
+      .task-card .task-btn {
+        background: var(--gradient);
+        color: var(--text-light);
+        padding: 10px 20px;
+        border: none;
+        border-radius: 8px;
+        font-size: 1em;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.3s ease, transform 0.2s ease;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .task-card .task-btn:disabled {
+        background: #ccc;
+        cursor: not-allowed;
+        opacity: 0.7;
+      }
+
+      .task-card .task-btn:hover:not(:disabled) {
+        transform: scale(1.05);
+      }
+
+      .progress-bar {
+        width: 100%;
+        max-width: 500px;
+        height: 12px;
+        background: #e0e6ed;
+        border-radius: 6px;
+        margin: 20px auto;
+        overflow: hidden;
+      }
+
+      .progress-bar-inner {
+        height: 100%;
+        background: var(--gradient);
+        border-radius: 6px;
+        transition: width 0.5s ease;
+      }
+
+      .help-fab {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        background: var(--gradient);
+        color: var(--text-light);
+        border-radius: 50%;
+        width: 50px;
+        height: 50px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 4px 12px var(--shadow-color);
+        cursor: pointer;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+      }
+
+      .help-fab:hover {
+        transform: scale(1.1);
+        box-shadow: 0 6px 16px rgba(47, 128, 237, 0.2);
+      }
+
+      .help-tooltip {
+        position: fixed;
+        bottom: 80px;
+        right: 20px;
+        background: #fff;
+        color: var(--primary-color);
+        padding: 12px 16px;
+        border-radius: 8px;
+        box-shadow: 0 4px 12px var(--shadow-color);
+        font-size: 0.95em;
+        max-width: 300px;
+        display: none;
+        animation: fadeIn 0.3s ease;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .announcement-box {
+        background: #fff;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 20px;
+        max-width: 700px;
+        margin-left: auto;
+        margin-right: auto;
+        box-shadow: 0 4px 12px var(--shadow-color);
+        border-left: 4px solid var(--primary-color);
+      }
+
+      .announcement-box p {
+        font-size: 1.1em;
+        color: var(--text-dark);
+      }
+
+      .announcement-box strong {
+        color: var(--primary-color);
+      }
+
+      .announcement-box em {
+        font-style: italic;
+      }
+
+      .mic-check {
+        background: var(--primary-color);
+        color: var(--text-light);
+        padding: 10px 20px;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 1em;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        transition: background 0.3s ease;
+      }
+
+      .mic-check:hover {
+        background: #1e6cd2;
+      }
+
+      .timer {
+        font-family: "Montserrat", sans-serif;
+        font-weight: 700;
+        font-size: 2.8em;
+        color: var(--primary-color);
+        margin-bottom: 8px;
+        letter-spacing: 2px;
+        text-align: center;
+      }
+
+      .pulse-timer {
+        animation: pulse 1.5s infinite;
+      }
+
+      @keyframes pulse {
+        0% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.1);
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+
+      .mic-pulse-icon.pulsing {
+        animation: micPulse 1s infinite;
+      }
+
+      @keyframes micPulse {
+        0% {
+          transform: scale(1);
+          opacity: 1;
+        }
+        50% {
+          transform: scale(1.2);
+          opacity: 0.7;
+        }
+        100% {
+          transform: scale(1);
+          opacity: 1;
+        }
+      }
+
+      .timer-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        margin: 20px 0 10px 0;
+        width: 100%;
+      }
+
+      .progress-bar-timer {
+        width: 220px;
+        height: 16px;
+        background: #e0e6ed;
+        border-radius: 8px;
+        overflow: hidden;
+        margin: 0 auto;
+        box-shadow: 0 2px 8px var(--shadow-color);
+      }
+
+      .progress-bar-inner-timer {
+        height: 100%;
+        width: 100%;
+        background: #27ae60;
+        border-radius: 8px;
+        transition: width 0.5s linear, background 0.5s linear;
+      }
+
+      @media (max-width: 768px) {
+        body {
+          padding: 15px;
+        }
+
+        .main-header h1 {
+          font-size: 2em;
+        }
+
+        .tasks-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .task-card {
+          padding: 15px;
+        }
+
+        .intro-box {
+          flex-direction: column;
+          text-align: center;
+        }
+
+        .help-fab {
+          width: 45px;
+          height: 45px;
+          font-size: 1.5em;
+        }
+      }
+
+      @media (max-width: 480px) {
+        .main-header h1 {
+          font-size: 1.8em;
+        }
+
+        .task-card .task-number {
+          font-size: 1.8em;
+        }
+
+        .task-card .task-btn {
+          padding: 8px 16px;
+          font-size: 0.9em;
+        }
+
+        .progress-bar-timer {
+          width: 140px;
+          height: 12px;
+        }
+
+        .timer {
+          font-size: 2em;
+        }
+      }
+
+      .timer-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        margin: 10px 0;
+      }
+
+      .progress-bar-timer {
+        width: 100%;
+        height: 8px;
+        background: #e0e6ed;
+        border-radius: 4px;
+        overflow: hidden;
+        margin-top: 4px;
+      }
+
+      .progress-bar-inner-timer {
+        height: 100%;
+        border-radius: 4px;
+        transition: width 0.5s ease;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="exercises"></div>
+    <button class="help-fab" title="Help">
+      <i class="fas fa-question"></i>
+    </button>
+    <div class="help-tooltip">
+      Click a task to start practicing. Ensure your microphone is ready!
+    </div>
+    <script>
+      const exercises = [
+        {
+          id: 1,
+          announcement:
+            "In psychology, the feeling of complete and energized focus in an activity is called flow. Flow is characterized by complete absorption in what one does, and a significant transformation of one's sense of time. It is a mental state in which a person performing an activity is fully immersed in a feeling of energized focus, full involvement, and enjoyment in the process of the activity. In essence, flow is characterized by intense concentration on the present, a feeling of spontaneous control of the situation, and a significant transformation of the sense of time.",
+          image: "images/conversation.png",
+          audio: "audio/audio1.mp3",
+          question:
+            "Explain flow and how the example used by the professor illustrates the concept",
+        },
+        {
+          id: 2,
+          announcement:
+            "Chant is the rhythmic speaking or signing of words or sounds, often primarily on one or two pitches called reciting tones. It is one or the features that affect greatly in poetry. There are two ways that a chant is formed in poetry. A chant is formed accidentally when inspired by a certain action. The other method is by deliberate action, when a poet deliberately creates a situation to think of a poetical sentiment, and this is more widely used in making of a chant.",
+          image: "images/conversation.png",
+          audio: "audio/audio2.mp3",
+          question:
+            "Explain chant in poetry and how the example used by the professor illustrates the concept.",
+        },
+        {
+          id: 3,
+          announcement:
+            "Individuals often modify their behavior based on what they have learned about the possible consequences of their actions. When an individual learns through experience that a certain behavior results in pleasant consequences, that behavior is likely to be repeated. An unpleasant consequence, on the other hand, discourages further repetition of the behavior. While behavior modification can be observed in experiments, it also occurs frequently in everyday settings, whenindividuals change their behavior based on what they have learned about the consequences of that behavior.",
+          image: "images/conversation.png",
+          audio: "audio/audio3.mp3",
+          question:
+            "Using the example from the lecture, explain what behavior modification is and how it works",
+        },
+        {
+          id: 4,
+          announcement:
+            "This is a system formed by the interaction of a community of organisms with their environment. They try to preserve the environment by a system of interacting and interdependent relationships. Thus, the environment is harmed intentionally or unintentionally through the living and nonliving components of the system. In this case, resilience allows the ecosystem to return to its original shape after an unpleasant situation.",
+          image: "images/conversation.png",
+          audio: "audio/audio4.mp3",
+          question:
+            "Using points and examples from the reading and the lecture, explain how the ecosystem is reestored in a resilient system.",
+        },
+        {
+          id: 5,
+          announcement:
+            "Climate change refers to the variation in the Earth's global climate or in regional climates over time. It describes changes in the variability or average state of the atmosphere - or average weather-over time scales ranging from decades to millions of years. Higher temperatures threaten dangerous consequences: drought, disease, floods and lost ecosystems. Climate change affects not only humans but animals and natural resources all around.",
+          image: "images/conversation.png",
+          audio: "audio/audio5.mp3",
+          question:
+            "Explain climate change and how the professor illustrates the concept",
+        },
+        {
+          id: 6,
+          announcement:
+            "Network theory is a mathematical concept in which points, called nodes, interact or link with other nodes. By studying the interactions in a network, patterns are identified that explain complex phenomena. Scientists use this theory to study and explain behavior in fields as diverse as economics and nature ecology. Networks can be identified in many places. There are transportation networks, such as rail lines and shipping routes; communication networks, such as phone and computer networks, and social networks, both online and in the everyday interactions of people among and between groups. By studying networks, analysts can determine how to improve features of the network, or how to break a network.",
+          image: "images/conversation.png",
+          audio: "audio/audio6.mp3",
+          question:
+            "Explain network theory and how the example used by the professor illustrates the concept",
+        },
+        {
+          id: 7,
+          announcement:
+            "The equity theory of employee satisfaction in business focuses on comparisons between employees; the basis of this theory is that workers in an organization evaluate their treatment by the organization by comparing their treatment to the treatment of other workers in the organization. According to this theory, workers evaluate their return for contribution, what they contribute to the company and what they receive in return for it, and compare their return for contribution to what other employees contribute and receive in return. A worker who receives a return for contribution that is equal to or greater than the return for contribution of other employees will be content, while a worker whose return for contribution is less will not be content.",
+          image: "images/conversation.png",
+          audio: "audio/audio7.mp3",
+          question:
+            "Explain the equity theory and how the information used by the professor illustrates the concept",
+        },
+        {
+          id: 8,
+          announcement:
+            "One of the greatest migrations in history, one that perhaps is not traditionally given adequate credit, is the Polynesian migration throughout a 20,000-square-mile area of the Pacific Ocean. Around 4,000 years ago, the Polynesians began spreading out to cover the islands that are in a triangle from Hawaii in the north, to New Zealand in the South, and to Easter Island in the east. The Polynesians managed to cover this vast area of the Pacific Ocean using outrigger canoes, which are a type of vessel composed of two tree trunks joined together by a platform on which humans and animals rode across vast areas of the ocean.",
+          image: "images/conversation.png",
+          audio: "audio/audio8.mp3",
+          question:
+            "Summarize the text and  explain how the information used by the professor adds to the information presented in the reading",
+        },
+        {
+          id: 9,
+          announcement:
+            'Nonverbal communication is any kind of communication that takes place without the use of words. It can refer to facial expressions such as smiling or frowning; it can refer to movements of the head such as nodding the head to show agreement or shaking it to show disagreement; it can refer to hand gestures such as offering the hand to shake in greeting or waving the hand to say "hello" or "good-bye." It can refer to the way that one stands or sits, or how one walks. Nonverbal communication can also refer to a whole host of other ways of communicating without words inasmuch as nonverbal communication is limited only by exclusion: it is any type of communication without words. Communication is verbal if words are used; it is nonverbal if words are not used',
+          image: "images/conversation.png",
+          audio: "audio/audio9.mp3",
+          question:
+            "Explain Nonverbal communication and how the example used by the professor illustrates the concept",
+        },
+        {
+          id: 10,
+          announcement:
+            'The terms "subsonic" and "supersonic" are used to describe the speed of various aircraft in relation to the speed of sound. Subsonic aircraft fly at speeds that are slower than the speed of sound, and supersonic aircraft fly at speeds that are faster than the speed of sound. Austrian physicist Ernst Mach (1838-1916) was a pioneer in the study of objects moving faster than the speed of sound and the shock waves that they produce; as a result, the term "Mach" is used to describe the speed of supersonic aircraft. An aircraft flying at Mach 1 is flying at the speed of sound, and an aircraft flying at twice the speed of sound is flying at Mach 2',
+          image: "images/conversation.png",
+          audio: "audio/audio10.mp3",
+          question:
+            "Explain supersonic speed and how the example used by the professor illustrates the concept",
+        },
+      ];
+
+      const container = document.getElementById("exercises");
+      let currentExercise = 1;
+      let micReady = false;
+      let globalStream = null;
+      let mediaRecorder = null;
+      let recordedChunks = [];
+
+      function renderMainPage() {
+        container.innerHTML = "";
+        const mainDiv = document.createElement("div");
+        mainDiv.className = "main-menu";
+        mainDiv.innerHTML = `
+        <div class="main-header">
+          <h1><i class="fas fa-graduation-cap"></i> TOEFL Speaking Practice</h1>
+          <div class="subtitle">Academic Task Simulator</div>
+        </div>
+        <div class="intro-box"><i class="fas fa-info-circle"></i>
+          <p>Welcome to the TOEFL Speaking Task 3 Simulator. Select a task below to begin your academic speaking practice.</p>
+        </div>
+        <div id="mic-check-section" style="display:flex;flex-direction:column;align-items:center;justify-content:center;margin:20px 0;">
+          <button id="mic-check-btn" class="mic-check" style="margin-bottom:10px;"><i class="fas fa-microphone"></i> Check Microphone</button>
+          <div id="mic-check-status" style="margin:10px 0;color:var(--secondary-color);font-weight:500;text-align:center;"></div>
+          <audio id="mic-check-playback" controls style="display:none;margin:10px auto;"></audio>
+          <button id="mic-check-confirm" style="display:none;margin-top:10px;" class="mic-check"><i class="fas fa-check"></i> I can hear my recording</button>
+        </div>
+        <div class="tasks-grid">
+          ${exercises
+            .map((ex) => {
+              const isAvailable =
+                ex.announcement && ex.question && ex.image && ex.audio;
+              return `
+              <div class="task-card" ${
+                !micReady || !isAvailable ? 'aria-disabled="true"' : ""
+              }>
+                <div class="task-number">Task ${ex.id}</div>
+                <i class="fas fa-book-open task-icon"></i>
+                <div class="task-status ${!isAvailable ? "soon" : ""}">${
+                !isAvailable ? "Coming Soon" : ""
+              }</div>
+                <button class="task-btn" onclick="goToExercise(${ex.id})" ${
+                !micReady || !isAvailable ? "disabled" : ""
+              }>
+                  <i class="fas fa-play"></i> Start
+                </button>
+              </div>`;
+            })
+            .join("")}
+        </div>
+      `;
+        container.appendChild(mainDiv);
+        document.getElementById("mic-check-btn").onclick = microphoneCheck;
+        if (micReady) {
+          document.getElementById("mic-check-section").style.display = "none";
+        }
+      }
+
+      function microphoneCheck() {
+        document.getElementById("mic-check-status").textContent =
+          "Recording 5 seconds...";
+        navigator.mediaDevices
+          .getUserMedia({ audio: true })
+          .then((stream) => {
+            globalStream = stream;
+            const recorder = new MediaRecorder(stream);
+            let chunks = [];
+            recorder.ondataavailable = (e) => chunks.push(e.data);
+            recorder.onstop = () => {
+              const blob = new Blob(chunks, { type: "audio/webm" });
+              const url = URL.createObjectURL(blob);
+              const playback = document.getElementById("mic-check-playback");
+              playback.src = url;
+              playback.style.display = "block";
+              playback.play();
+              document.getElementById("mic-check-status").textContent =
+                "Playback your recording:";
+              document.getElementById("mic-check-confirm").style.display =
+                "inline-block";
+              document.getElementById("mic-check-confirm").onclick = () => {
+                micReady = true;
+                document.getElementById("mic-check-section").style.display =
+                  "none";
+                renderMainPage();
+              };
+            };
+            recorder.start();
+            setTimeout(() => recorder.stop(), 5000);
+          })
+          .catch(() => {
+            micReady = false;
+            document.getElementById("mic-check-status").textContent =
+              "Microphone access denied.";
+          });
+      }
+
+      function goToExercise(id) {
+        if (id === 0) {
+          renderMainPage();
+          return;
+        }
+        if (id > exercises.length) return;
+        currentExercise = id;
+        renderExercise(id);
+      }
+
+      function renderExercise(id) {
+        container.innerHTML = "";
+        const ex = exercises.find((e) => e.id === id);
+        if (!ex) return;
+        const wrapper = document.createElement("div");
+        wrapper.className = "exercise";
+        wrapper.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;background:var(--primary-color);padding:12px 20px;border-radius:8px;">
+          <button onclick="goToExercise(0)" style="background:none;color:var(--text-light);border:none;border-radius:6px;padding:8px 16px;font-size:1em;cursor:pointer;display:flex;align-items:center;gap:6px;font-weight:500;"><i class='fas fa-home'></i> Main Menu</button>
+          <div style="color:var(--text-light);font-size:1.1em;font-weight:500;letter-spacing:0.5px;display:flex;align-items:center;gap:8px;"><i class="fas fa-list-ol"></i> Task ${ex.id}</div>
+        </div>
+        <div id="announcement-section"></div>
+        <div id="conversation-section"></div>
+        <div id="question-section"></div>
+        <div id="record-section"></div>
+        <div id="response-section"></div>
+      `;
+        container.appendChild(wrapper);
+        startExerciseSequence(ex);
+      }
+
+      function speakAndShow(text, containerId, callback, audioSrc) {
+        let container = document.getElementById(containerId);
+        if (!container) {
+          container = document.createElement("div");
+          container.id = containerId;
+          container.style =
+            "margin: 20px 0; font-weight: 500; color: var(--primary-color); font-size: 1.1em;";
+          document.querySelector(".exercise").prepend(container);
+        }
+        container.textContent = text;
+        let called = false;
+        function safeCallback() {
+          if (!called) {
+            called = true;
+            if (callback) callback();
+          }
+        }
+        // Si no hay texto ni audio, continuar inmediatamente
+        if ((!text || text.trim() === "") && !audioSrc) {
+          safeCallback();
+          return;
+        }
+        // Timeout de seguridad (10s para audios largos)
+        const timeout = setTimeout(safeCallback, 10000);
+        if (audioSrc) {
+          let audio = document.getElementById(containerId + "-audio");
+          if (!audio) {
+            audio = document.createElement("audio");
+            audio.id = containerId + "-audio";
+            audio.style = "display:none;";
+            container.appendChild(audio);
+          }
+          audio.src = audioSrc;
+          audio.onended = () => {
+            clearTimeout(timeout);
+            safeCallback();
+          };
+          audio.onerror = () => {
+            clearTimeout(timeout);
+            safeCallback();
+          };
+          audio.play().catch(() => {
+            clearTimeout(timeout);
+            safeCallback();
+          });
+        } else if (text && text.trim() !== "") {
+          const utter = new window.SpeechSynthesisUtterance(text);
+          utter.lang = "en-US";
+          function pickVoice() {
+            const voices = window.speechSynthesis.getVoices();
+            let voice = voices.find(
+              (v) =>
+                v.lang &&
+                v.lang.startsWith("en") &&
+                /Google|Microsoft/i.test(v.name) &&
+                /Online|Natural|English/i.test(v.name)
+            );
+            if (!voice)
+              voice = voices.find(
+                (v) =>
+                  v.lang &&
+                  v.lang.startsWith("en") &&
+                  /Google|Microsoft/i.test(v.name)
+              );
+            if (!voice)
+              voice = voices.find((v) => v.lang && v.lang.startsWith("en"));
+            return voice;
+          }
+          const selectedVoice = pickVoice();
+          if (selectedVoice) utter.voice = selectedVoice;
+          utter.rate = 1;
+          utter.onend = () => {
+            clearTimeout(timeout);
+            safeCallback();
+          };
+          utter.onerror = () => {
+            clearTimeout(timeout);
+            safeCallback();
+          };
+          if (window.speechSynthesis.getVoices().length === 0) {
+            window.speechSynthesis.onvoiceschanged = () => {
+              const v = pickVoice();
+              if (v) utter.voice = v;
+              window.speechSynthesis.speak(utter);
+            };
+          } else {
+            window.speechSynthesis.speak(utter);
+          }
+        }
+      }
+
+      function renderTimer(timerId, seconds) {
+        return `
+        <div class="timer-container">
+          <div class="timer pulse-timer" id="${timerId}">${seconds}</div>
+          <div class="progress-bar-timer">
+            <div class="progress-bar-inner-timer" id="${timerId}-bar"></div>
+          </div>
+        </div>
+      `;
+      }
+
+      function countdown(id, seconds, callback) {
+        const el = document.getElementById(id);
+        const bar = document.getElementById(id + "-bar");
+        let total = seconds;
+        function getColor(percent) {
+          if (percent > 0.6) return "#27ae60"; // verde
+          if (percent > 0.3) return "#f7b500"; // amarillo
+          if (percent > 0.15) return "#ff9800"; // naranja
+          return "#e74c3c"; // rojo
+        }
+        if (bar) {
+          bar.style.width = "100%";
+          bar.style.background = getColor(1);
+        }
+        const interval = setInterval(() => {
+          seconds--;
+          if (el) el.textContent = seconds;
+          if (bar) {
+            const percent = seconds / total;
+            bar.style.width = percent * 100 + "%";
+            bar.style.background = getColor(percent);
+          }
+          if (seconds <= 0) {
+            clearInterval(interval);
+            if (callback) callback();
+          }
+        }, 1000);
+      }
+
+      function showAnnouncementAndTimer(ex) {
+        const section = document.getElementById("announcement-section");
+        section.innerHTML = `
+        <div class="announcement-box">
+          <p><strong>Reading passage:</strong> <em>“${ex.announcement}”</em></p>
+        </div>
+        ${renderTimer("announcement-timer", 45)}
+      `;
+        countdown("announcement-timer", 45, () => {
+          section.innerHTML = "";
+          speakAndShow(
+            "",
+            "conversation-section",
+            () => {
+              showConversationAndPlay(ex);
+            },
+            "audio/Listen.mp3"
+          );
+        });
+      }
+
+      function showConversationAndPlay(ex) {
+        const section = document.getElementById("conversation-section");
+        section.innerHTML = `
+        <img src="${ex.image}" alt="Conversation ${ex.id}" style="margin:20px auto 10px auto;display:block;max-width:100%;border-radius:8px;"/>
+        <audio id="audio-conv" src="${ex.audio}"></audio>
+      `;
+        const audio = document.getElementById("audio-conv");
+        audio.currentTime = 0;
+        audio.play();
+        audio.onended = () => {
+          section.innerHTML = "";
+          speakAndShow(
+            "",
+            "question-section",
+            () => {
+              showQuestionAndPrepTimer(ex);
+            },
+            "audio/Preparation.mp3"
+          );
+        };
+      }
+
+      function showQuestionAndPrepTimer(ex) {
+        const section = document.getElementById("question-section");
+        section.innerHTML = `
+        <div class="announcement-box">
+          <p><strong>Question:</strong> <em>“${ex.question}”</em></p>
+        </div>
+        ${renderTimer("prep-timer", 30)}
+      `;
+        countdown("prep-timer", 30, () => {
+          section.innerHTML = "";
+          // Antes de grabar, reproducir el audio Speak.mp3
+          speakAndShow(
+            "",
+            "record-section",
+            () => {
+              showRecordAndStart(ex);
+            },
+            "audio/Speak.mp3"
+          );
+        });
+      }
+
+      function showRecordAndStart(ex) {
+        const section = document.getElementById("record-section");
+        section.innerHTML = "";
+        // Primero reproducir el audio Speak.mp3
+        speakAndShow(
+          "",
+          "record-section",
+          () => {
+            section.innerHTML = `
+          <div style="display:flex;justify-content:center;align-items:center;height:80px;">
+            <i class="fas fa-microphone mic-pulse-icon" id="mic-pulse-icon" style="font-size:2.5em;color:#ff5722;"></i>
+          </div>
+          ${renderTimer("record-timer", 60)}
+        `;
+            startRecordingCustom("record-timer", 60, ex.id);
+          },
+          "audio/Speak.mp3"
+        );
+      }
+
+      function startRecordingCustom(timerId, seconds, exId) {
+        const icon = document.getElementById("mic-pulse-icon");
+        if (icon) icon.classList.add("pulsing");
+        recordedChunks = [];
+        function beginRecordingWithStream(stream) {
+          mediaRecorder = new MediaRecorder(stream);
+          mediaRecorder.ondataavailable = (e) => recordedChunks.push(e.data);
+          mediaRecorder.onstop = () => {
+            if (icon) icon.classList.remove("pulsing");
+            showPlaybackAndDownload(exId);
+            mediaRecorder = null;
+          };
+          mediaRecorder.start();
+          countdown(timerId, seconds, () => {
+            if (mediaRecorder && mediaRecorder.state !== "inactive")
+              mediaRecorder.stop();
+          });
+        }
+        if (globalStream) {
+          beginRecordingWithStream(globalStream);
+        } else {
+          navigator.mediaDevices
+            .getUserMedia({ audio: true })
+            .then((stream) => {
+              globalStream = stream;
+              beginRecordingWithStream(globalStream);
+            })
+            .catch(() => {
+              alert("No se pudo acceder al micrófono.");
+            });
+        }
+      }
+
+      function showPlaybackAndDownload(exId) {
+        const section = document.getElementById("response-section");
+        const blob = new Blob(recordedChunks, { type: "audio/webm" });
+        const url = URL.createObjectURL(blob);
+        section.innerHTML = `
+        <div style="margin-top:20px; display: flex; flex-direction: column; align-items: center;">
+          <audio id="playback-${exId}" controls style="margin:10px auto;display:block;"></audio>
+          <a id="download-${exId}" href="${url}" download="response${exId}.webm" style="display:inline-block;color:var(--primary-color);text-decoration:none;padding:8px 16px;border:1px solid var(--primary-color);border-radius:6px;margin-top:10px;">Download Response</a>
+        </div>
+      `;
+        document.getElementById(`playback-${exId}`).src = url;
+      }
+
+      function startExerciseSequence(ex) {
+        // Solo reproducir el audio, sin mostrar el texto
+        speakAndShow(
+          "",
+          "announcement-section",
+          () => {
+            showAnnouncementAndTimer(ex);
+          },
+          "audio/Read.mp3"
+        );
+      }
+
+      // Toggle help tooltip
+      document.querySelector(".help-fab").addEventListener("click", () => {
+        const tooltip = document.querySelector(".help-tooltip");
+        tooltip.style.display =
+          tooltip.style.display === "block" ? "none" : "block";
+      });
+
+      window.addEventListener("DOMContentLoaded", renderMainPage);
+    </script>
+  </body>
+</html>
